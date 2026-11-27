@@ -1,0 +1,667 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Torrents — buscador</title>
+<style>
+  :root{
+    --bg:#0a0d13; --bg2:#0f1420; --panel:#131a28; --panel2:#182231;
+    --line:#243147; --text:#e8edf7; --muted:#8d9bb5; --muted2:#69779a;
+    --accent:#5eead4; --accent2:#7c8cff; --good:#4ade80; --bad:#fb7185;
+    --radius:14px; --shadow:0 10px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    min-height:100vh; background:
+      radial-gradient(1100px 520px at 12% -12%, rgba(124,140,255,.16), transparent 60%),
+      radial-gradient(900px 480px at 88% -6%, rgba(94,234,212,.11), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 20px 64px}
+
+  /* ---------- cabecera ---------- */
+  .brand{display:flex;align-items:center;gap:14px;margin:6px 0 22px}
+  .logo{
+    width:44px;height:44px;border-radius:13px;flex:0 0 auto;
+    display:grid;place-items:center;
+    background:linear-gradient(145deg,var(--accent2),var(--accent));
+    color:#07101c;box-shadow:0 6px 18px rgba(124,140,255,.35);
+  }
+  .logo svg{width:23px;height:23px}
+  .brand h1{margin:0;font-size:21px;letter-spacing:-.02em}
+  .brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+
+  /* ---------- buscador ---------- */
+  form.search{display:flex;gap:10px}
+  .field{
+    position:relative;flex:1 1 auto;display:flex;align-items:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    transition:border-color .15s, box-shadow .15s, background .15s;
+  }
+  .field:focus-within{border-color:var(--accent2);box-shadow:0 0 0 4px rgba(124,140,255,.14);background:var(--panel2)}
+  .field svg{position:absolute;left:14px;width:18px;height:18px;color:var(--muted2);pointer-events:none}
+  #q{
+    width:100%;padding:15px 14px 15px 42px;border:0;background:transparent;color:var(--text);
+    font:inherit;font-size:16px;outline:none;border-radius:var(--radius);
+  }
+  #q::placeholder{color:var(--muted2)}
+  button.go{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;
+    padding:0 22px;border:0;border-radius:var(--radius);cursor:pointer;
+    font:inherit;font-weight:600;color:#08111d;
+    background:linear-gradient(145deg,var(--accent),#8ef0e0);
+    box-shadow:0 8px 20px rgba(94,234,212,.18);
+    transition:transform .12s, filter .15s;
+  }
+  button.go:hover{filter:brightness(1.06)}
+  button.go:active{transform:translateY(1px)}
+  button.go[disabled]{opacity:.6;cursor:progress}
+
+  /* ---------- filtros ---------- */
+  .filters{display:flex;flex-wrap:wrap;gap:16px;margin:14px 2px 0;color:var(--muted);font-size:13px}
+  .filters label{display:inline-flex;align-items:center;gap:7px}
+  .filters select,.filters input{
+    appearance:none;background:var(--panel);color:var(--text);font:inherit;
+    border:1px solid var(--line);border-radius:10px;padding:7px 10px;outline:none;
+  }
+  .filters select{padding-right:26px;
+    background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+    background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;
+    background-size:5px 5px,5px 5px;background-repeat:no-repeat;
+  }
+  .filters select:focus,.filters input:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(124,140,255,.13)}
+  .filters input{width:74px}
+
+  /* ---------- estado ---------- */
+  .status{display:flex;align-items:center;gap:9px;min-height:22px;margin:20px 2px 0;color:var(--muted);font-size:13.5px}
+  .status b{color:var(--text);font-weight:600}
+  .spinner{
+    width:14px;height:14px;border-radius:50%;flex:0 0 auto;
+    border:2px solid rgba(124,140,255,.25);border-top-color:var(--accent2);
+    animation:spin .7s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .warnings{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+  .warn{
+    font-size:12px;color:#ffd5a8;background:rgba(251,146,60,.11);
+    border:1px solid rgba(251,146,60,.28);border-radius:999px;padding:5px 11px;
+  }
+
+  /* ---------- resultados ---------- */
+  .results{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+  .hit{
+    display:flex;gap:16px;align-items:center;justify-content:space-between;
+    padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);
+    background:linear-gradient(180deg,rgba(24,34,49,.85),rgba(19,26,40,.85));
+    transition:border-color .15s, transform .15s, background .15s;
+  }
+  .hit:hover{border-color:#31425e;transform:translateY(-1px);background:linear-gradient(180deg,rgba(27,39,57,.95),rgba(19,26,40,.95))}
+  .hit-main{min-width:0;flex:1 1 auto}
+  .hit-title{
+    margin:0 0 8px;font-size:15px;font-weight:600;line-height:1.35;letter-spacing:-.01em;
+    overflow-wrap:anywhere;
+  }
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+  .pill{
+    display:inline-flex;align-items:center;gap:5px;
+    padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.03);
+    white-space:nowrap;
+  }
+  .pill.num{color:var(--muted2);font-variant-numeric:tabular-nums}
+  .pill.src{color:#c3ccff;border-color:rgba(124,140,255,.35);background:rgba(124,140,255,.12)}
+  .pill.seed{color:#b6f6c6;border-color:rgba(74,222,128,.3);background:rgba(74,222,128,.1)}
+  .pill.leech{color:#ffc2cb;border-color:rgba(251,113,133,.28);background:rgba(251,113,133,.1)}
+  .pill.cat{color:var(--muted)}
+  .dot{width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.9}
+
+  .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;flex:0 0 auto}
+  .btn{
+    display:inline-flex;align-items:center;gap:6px;
+    padding:8px 13px;border-radius:10px;cursor:pointer;text-decoration:none;
+    font:inherit;font-size:12.5px;font-weight:600;color:var(--text);
+    border:1px solid var(--line);background:rgba(255,255,255,.035);
+    transition:background .15s,border-color .15s,color .15s,transform .12s;
+  }
+  .btn svg{width:14px;height:14px;flex:0 0 auto}
+  .btn:hover{background:rgba(255,255,255,.075);border-color:#3a4d6d}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{
+    color:#06131c;border-color:transparent;
+    background:linear-gradient(145deg,var(--accent2),#9d8bff);
+    box-shadow:0 6px 16px rgba(124,140,255,.22);
+  }
+  .btn.primary:hover{filter:brightness(1.08);background:linear-gradient(145deg,var(--accent2),#9d8bff)}
+  .btn.ghost{color:var(--muted)}
+  .btn.ghost:hover{color:var(--text)}
+
+  /* ---------- vacío / esqueleto ---------- */
+  .empty{
+    margin:34px auto 0;max-width:520px;text-align:center;color:var(--muted);
+    border:1px dashed var(--line);border-radius:18px;padding:34px 24px;background:rgba(19,26,40,.45);
+  }
+  .empty strong{display:block;color:var(--text);font-size:16px;margin-bottom:6px}
+  .empty p{margin:0;font-size:13.5px;line-height:1.6}
+  .empty kbd{
+    font:inherit;font-size:12px;border:1px solid var(--line);border-bottom-width:2px;
+    border-radius:6px;padding:1px 6px;background:var(--panel);color:var(--text);
+  }
+  .skeleton{height:74px;border-radius:var(--radius);border:1px solid var(--line);
+    background:linear-gradient(100deg,rgba(255,255,255,.02) 20%,rgba(255,255,255,.06) 40%,rgba(255,255,255,.02) 60%);
+    background-size:220% 100%;animation:shimmer 1.3s linear infinite}
+  @keyframes shimmer{to{background-position:-120% 0}}
+
+  /* ---------- toast / pie ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:26px;transform:translate(-50%,18px);
+    background:#0c1220;color:var(--text);border:1px solid var(--line);
+    border-radius:12px;padding:11px 16px;font-size:13.5px;box-shadow:var(--shadow);
+    opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:20;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+  .toast.bad{border-color:rgba(251,113,133,.5);color:#ffd4da}
+  footer{margin-top:40px;color:var(--muted2);font-size:12px;text-align:center;line-height:1.7}
+  footer code{color:var(--muted);background:rgba(255,255,255,.05);padding:1px 6px;border-radius:5px}
+
+  @media (max-width:720px){
+    .wrap{padding:20px 14px 48px}
+    .hit{flex-direction:column;align-items:stretch;gap:12px}
+    .actions{justify-content:flex-start}
+    form.search{flex-wrap:wrap}
+    button.go{width:100%;justify-content:center;padding:13px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.01ms!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="brand">
+    <span class="logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 17.5v1A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5v-1"/>
+      </svg>
+    </span>
+    <div>
+      <h1>Torrents</h1>
+      <p>Busca en tus fuentes y llévate el magnet o el archivo <code>.torrent</code></p>
+    </div>
+  </header>
+
+  <form class="search" id="form" autocomplete="off">
+    <label class="field">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>
+      </svg>
+      <input id="q" name="q" type="search" placeholder="Dune, Ubuntu 24.04, One Piece…" spellcheck="false" aria-label="Buscar torrents">
+    </label>
+    <button class="go" id="go" type="submit">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>
+      </svg>
+      Buscar
+    </button>
+  </form>
+
+  <div class="filters">
+    <label>Fuente
+      <select id="source" aria-label="Filtrar por fuente">
+        <option value="">Todas</option>
+      </select>
+    </label>
+    <label>Orden
+      <select id="sort" aria-label="Ordenar resultados">
+        <option value="seeds">Más semillas</option>
+        <option value="size">Más grande</option>
+        <option value="name">Nombre A-Z</option>
+      </select>
+    </label>
+    <label>Semillas mín.
+      <input id="minSeeds" type="number" min="0" step="1" value="0" inputmode="numeric" aria-label="Semillas mínimas">
+    </label>
+  </div>
+
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+  <div class="warnings" id="warnings"></div>
+
+  <section class="results" id="results" aria-label="Resultados"></section>
+
+  <div class="empty" id="empty">
+    <strong>Sin resultados todavía</strong>
+    <p>Escribe un título y pulsa <kbd>Enter</kbd>. Cada resultado te da el enlace <b>magnet</b>,
+       el archivo <b>.torrent</b> y un botón para <b>copiar</b> al portapapeles.</p>
+  </div>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<footer>
+  <div id="sourcesInfo">Cargando fuentes…</div>
+  <div>Resultados guardados también para la CLI: <code>python3 -m torrents magnet 1</code></div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var els = {
+    form: document.getElementById("form"),
+    q: document.getElementById("q"),
+    go: document.getElementById("go"),
+    source: document.getElementById("source"),
+    sort: document.getElementById("sort"),
+    minSeeds: document.getElementById("minSeeds"),
+    status: document.getElementById("status"),
+    warnings: document.getElementById("warnings"),
+    results: document.getElementById("results"),
+    empty: document.getElementById("empty"),
+    toast: document.getElementById("toast"),
+    sourcesInfo: document.getElementById("sourcesInfo")
+  };
+
+  var controller = null;
+  var lastQuery = "";
+  var storeKey = "torrents.ui.v1";
+
+  /* ---------- utilidades ---------- */
+  function el(tag, cls, text) {
+    var node = document.createElement(tag);
+    if (cls) node.className = cls;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function icon(paths, size) {
+    var ns = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    if (size) { svg.setAttribute("width", size); svg.setAttribute("height", size); }
+    paths.forEach(function (d) {
+      var p = document.createElementNS(ns, "path");
+      p.setAttribute("d", d);
+      svg.appendChild(p);
+    });
+    return svg;
+  }
+
+  var ICONS = {
+    magnet: ["M6 18a6 6 0 0 1 0-12h5v5H7a2 2 0 0 0 0 4h1", "M18 6a6 6 0 0 1 0 12h-5v-5h4a2 2 0 0 0 0-4h-1"],
+    copy: ["M9 9h9v11H9z", "M15 5H6v9"],
+    file: ["M7 3h7l4 4v14H7z", "M14 3v4h4"],
+    link: ["M10 13a4 4 0 0 0 5.7 0l2.3-2.3a4 4 0 0 0-5.7-5.7L11 6.3", "M14 11a4 4 0 0 0-5.7 0L6 13.3a4 4 0 0 0 5.7 5.7l1.3-1.3"]
+  };
+
+  var toastTimer = null;
+  function toast(message, bad) {
+    els.toast.textContent = message;
+    els.toast.classList.toggle("bad", !!bad);
+    els.toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { els.toast.classList.remove("show"); }, 2400);
+  }
+
+  function fileName(title, ext) {
+    var name = String(title || "").trim()
+      .replace(/\s+/g, ".")
+      .replace(/[^\w.\-()[\]]+/g, "")
+      .replace(/^[._-]+|[._-]+$/g, "")
+      .slice(0, 100) || "torrent";
+    return name + ext;
+  }
+
+  function bytes(n) {
+    n = Number(n) || 0;
+    var units = ["B", "KiB", "MiB", "GiB", "TiB"];
+    var i = 0;
+    while (n >= 1024 && i < units.length - 1) { n /= 1024; i++; }
+    return (i === 0 ? Math.round(n) : n.toFixed(1)) + " " + units[i];
+  }
+
+  function savePrefs() {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify({
+        q: els.q.value,
+        source: els.source.value,
+        sort: els.sort.value,
+        minSeeds: els.minSeeds.value
+      }));
+    } catch (e) { /* modo privado: da igual */ }
+  }
+
+  function loadPrefs() {
+    try {
+      var raw = localStorage.getItem(storeKey);
+      if (!raw) return;
+      var p = JSON.parse(raw);
+      if (p.q) els.q.value = p.q;
+      if (p.sort) els.sort.value = p.sort;
+      if (p.minSeeds) els.minSeeds.value = p.minSeeds;
+    } catch (e) { /* ignora */ }
+  }
+
+  /* ---------- fuentes ---------- */
+  function loadSources() {
+    return fetch("/api/sources")
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        var sources = (data && data.sources) || [];
+        var enabled = sources.filter(function (s) { return s.enabled; });
+        els.source.replaceChildren();
+        var all = el("option", null, "Todas (" + enabled.length + ")");
+        all.value = "";
+        els.source.appendChild(all);
+        enabled.forEach(function (s) {
+          var opt = el("option", null, s.name);
+          opt.value = s.name;
+          els.source.appendChild(opt);
+        });
+        els.sourcesInfo.textContent = enabled.length
+          ? "Fuentes activas: " + enabled.map(function (s) { return s.name; }).join(" · ")
+          : "No hay fuentes activas en SOURCES.md";
+        try {
+          var prefs = JSON.parse(localStorage.getItem(storeKey) || "{}");
+          if (prefs.source && enabled.some(function (s) { return s.name === prefs.source; })) {
+            els.source.value = prefs.source;
+          }
+        } catch (e) { /* ignora */ }
+        if (!lastQuery && els.q.value.trim()) search();
+      })
+      .catch(function () {
+        els.sourcesInfo.textContent = "No se pudo leer SOURCES.md";
+      });
+  }
+
+  /* ---------- render ---------- */
+  function pill(cls, text) {
+    return el("span", "pill " + cls, text);
+  }
+
+  function actionLink(cls, href, label, iconPath, extra) {
+    var a = el("a", "btn " + cls);
+    a.href = href;
+    a.appendChild(icon(iconPath));
+    a.appendChild(document.createTextNode(label));
+    if (extra) {
+      Object.keys(extra).forEach(function (k) { a.setAttribute(k, extra[k]); });
+    }
+    return a;
+  }
+
+  function actionButton(cls, label, iconPath) {
+    var b = el("button", "btn " + cls);
+    b.type = "button";
+    b.appendChild(icon(iconPath));
+    b.appendChild(document.createTextNode(label));
+    return b;
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        toast("Magnet copiado al portapapeles");
+      }, function () { legacyCopy(text); });
+      return;
+    }
+    legacyCopy(text);
+  }
+
+  function legacyCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    toast(ok ? "Magnet copiado al portapapeles" : "No se pudo copiar: ábrelo con el botón Magnet", !ok);
+  }
+
+  function saveMagnet(title, magnet) {
+    var blob = new Blob([magnet + "\n"], { type: "application/x-bittorrent" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = fileName(title, ".magnet");
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast("Archivo .magnet descargado");
+  }
+
+  function hitCard(result, index) {
+    var card = el("article", "hit");
+
+    var main = el("div", "hit-main");
+    var title = el("h2", "hit-title", result.title || "(sin título)");
+    title.title = result.title || "";
+    main.appendChild(title);
+
+    var meta = el("div", "meta");
+    meta.appendChild(pill("num", "#" + (index + 1)));
+    if (result.source) meta.appendChild(pill("src", result.source));
+
+    var size = result.size_str || (result.size_bytes ? bytes(result.size_bytes) : "");
+    if (size) meta.appendChild(pill("size", size));
+
+    var seed = pill("seed");
+    seed.appendChild(el("span", "dot"));
+    seed.appendChild(document.createTextNode(String(result.seeders || 0) + " semillas"));
+    meta.appendChild(seed);
+
+    var leech = pill("leech");
+    leech.appendChild(el("span", "dot"));
+    leech.appendChild(document.createTextNode(String(result.leechers || 0) + " peers"));
+    meta.appendChild(leech);
+
+    if (result.category) meta.appendChild(pill("cat", result.category));
+    main.appendChild(meta);
+    card.appendChild(main);
+
+    var actions = el("div", "actions");
+    if (result.magnet) {
+      actions.appendChild(actionLink("primary", result.magnet, "Magnet", ICONS.magnet));
+
+      var copy = actionButton("", "Copiar", ICONS.copy);
+      copy.title = "Copiar el enlace magnet";
+      copy.addEventListener("click", function () {
+        copyText(result.magnet);
+        copy.blur();
+      });
+      actions.appendChild(copy);
+
+      var save = actionButton("ghost", ".magnet", ICONS.file);
+      save.title = "Descargar un archivo .magnet";
+      save.addEventListener("click", function () {
+        saveMagnet(result.title, result.magnet);
+        save.blur();
+      });
+      actions.appendChild(save);
+    }
+
+    if (result.torrent_url) {
+      var href = "/api/torrent?url=" + encodeURIComponent(result.torrent_url) +
+                 "&name=" + encodeURIComponent(fileName(result.title, ".torrent"));
+      actions.appendChild(actionLink("", href, ".torrent", ICONS.file, { download: "" }));
+    }
+
+    if (result.info_url) {
+      actions.appendChild(actionLink("ghost", result.info_url, "Ficha", ICONS.link,
+        { target: "_blank", rel: "noreferrer noopener" }));
+    }
+
+    if (!actions.childNodes.length) {
+      actions.appendChild(pill("cat", "solo ficha web"));
+    }
+
+    card.appendChild(actions);
+    return card;
+  }
+
+  function setBusy(busy, sourceCount) {
+    els.go.disabled = busy;
+    els.q.setAttribute("aria-busy", busy ? "true" : "false");
+    if (busy) {
+      els.status.replaceChildren();
+      els.status.appendChild(el("span", "spinner"));
+      els.status.appendChild(document.createTextNode(
+        "Buscando en " + (sourceCount || "las") + " fuentes…"));
+    }
+  }
+
+  function renderWarnings(errors) {
+    els.warnings.replaceChildren();
+    Object.keys(errors || {}).forEach(function (name) {
+      els.warnings.appendChild(el("span", "warn", name + ": " + errors[name]));
+    });
+  }
+
+  function render(data) {
+    var results = data.results || [];
+    els.results.replaceChildren();
+    els.empty.hidden = results.length > 0;
+    renderWarnings(data.errors);
+
+    if (results.length) {
+      var frag = document.createDocumentFragment();
+      results.forEach(function (r, i) { frag.appendChild(hitCard(r, i)); });
+      els.results.appendChild(frag);
+    }
+
+    var bits = [];
+    if (data.notice) {
+      bits.push(data.notice);
+    } else {
+      bits.push("<b>" + results.length + "</b> resultados");
+      if (data.elapsed != null) bits.push(data.elapsed + " s");
+      if (data.query) bits.push("“" + escapeHtml(data.query) + "”");
+      var failed = Object.keys(data.errors || {}).length;
+      if (failed) bits.push(failed + " fuente(s) con error");
+    }
+    els.status.innerHTML = bits.join(' <span aria-hidden="true">·</span> ');
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  function renderError(message) {
+    els.results.replaceChildren();
+    els.empty.hidden = true;
+    els.status.textContent = "No se pudo buscar: " + message;
+    toast(message, true);
+  }
+
+  function skeletons(n) {
+    els.results.replaceChildren();
+    els.empty.hidden = true;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < n; i++) frag.appendChild(el("div", "skeleton"));
+    els.results.appendChild(frag);
+  }
+
+  /* ---------- búsqueda ---------- */
+  function search() {
+    var q = els.q.value.trim();
+    if (!q) { els.q.focus(); return; }
+
+    if (controller) controller.abort();
+    controller = new AbortController();
+    var mine = controller;
+    lastQuery = q;
+    savePrefs();
+
+    var enabledCount = Math.max(1, els.source.options.length - 1);
+    setBusy(true, els.source.value ? 1 : enabledCount);
+    skeletons(4);
+
+    var params = new URLSearchParams({
+      q: q,
+      sort: els.sort.value,
+      min_seeds: els.minSeeds.value || "0",
+      limit: "100"
+    });
+    if (els.source.value) params.set("source", els.source.value);
+
+    fetch("/api/search?" + params.toString(), { signal: mine.signal })
+      .then(function (res) {
+        return res.json().then(function (body) {
+          if (!res.ok) throw new Error(body && body.error ? body.error : "HTTP " + res.status);
+          return body;
+        });
+      })
+      .then(function (data) { render(data); })
+      .catch(function (err) {
+        if (err.name === "AbortError") return;
+        renderError(err.message || "error de red");
+      })
+      .then(function () {
+        if (controller === mine) setBusy(false);
+      });
+  }
+
+  els.form.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    search();
+  });
+
+  els.sort.addEventListener("change", function () {
+    if (lastQuery && els.q.value.trim() === lastQuery) search();
+    else savePrefs();
+  });
+  els.source.addEventListener("change", function () {
+    savePrefs();
+    if (lastQuery) search();
+  });
+  els.minSeeds.addEventListener("change", function () {
+    savePrefs();
+    if (lastQuery) search();
+  });
+
+  document.addEventListener("keydown", function (ev) {
+    var tag = (ev.target && ev.target.tagName) || "";
+    var typing = tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA";
+    if (ev.key === "/" && !typing) {
+      ev.preventDefault();
+      els.q.focus();
+      els.q.select();
+    } else if (ev.key === "Escape" && ev.target === els.q && els.q.value) {
+      els.q.value = "";
+      els.q.focus();
+    }
+  });
+
+  if (location.protocol === "file:") {
+    els.warnings.appendChild(el("span", "warn",
+      "Has abierto el archivo directamente: la búsqueda necesita el servidor. " +
+      "Arranca `python3 -m torrents serve` y entra en http://127.0.0.1:8765/"));
+    els.sourcesInfo.textContent = "Modo archivo local — sin servidor no hay búsqueda";
+    els.go.disabled = true;
+    return;
+  }
+
+  loadPrefs();
+  loadSources();
+  els.q.focus();
+})();
+</script>
+</body>
+</html>

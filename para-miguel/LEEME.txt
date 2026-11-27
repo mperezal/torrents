@@ -1,0 +1,14 @@
+LA VIDA ES BELLA (1997) - CASTELLANO
+=====================================
+Busqueda: "la vida es bella" (resultados guardados del programa torrents).
+
+RECOMENDADO: magnet-recomendado.txt
+  BDrip 1080p, AC3 5.1 Castellano-Italiano, 7,9 GB, 12 seeds.
+
+COMO ANADIRLO (2 opciones):
+  A) qBittorrent Docker (http://192.168.1.41:8888): boton + / "Anadir enlace torrent",
+     pega el contenido de magnet-recomendado.txt.
+  B) Gestor de UGOS (Descargador): anadir enlace magnet con el mismo texto.
+
+Alternativas mas ligeras en otras-opciones.txt.
+Nota: obra con copyright vigente; solo para copias con derechos.

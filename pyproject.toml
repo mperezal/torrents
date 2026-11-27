@@ -1,0 +1,9 @@
+[project]
+name = "torrents"
+version = "1.0.0"
+description = "Search torrents across multiple public indexes, download .torrent files or send magnets to a client"
+requires-python = ">= 3.10"
+dependencies = []
+
+[project.scripts]
+torrents = "torrents.__main__:main"
