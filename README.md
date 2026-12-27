@@ -34,7 +34,7 @@ python3 -m torrents save 1                      # 2. guardar el nº 1
    (nombre = título del torrent). Vale `save 1 2 3` para varios, y `-o DIR`
    para otra carpeta.
 3. Esa carpeta está también en el NAS
-   (`/volume1/docker/opencode2/proyectos-generales/torrents/para-miguel/`):
+   (`/volume1/docker/agentes-ia/proyectos/proyectos-generales/torrents/para-miguel/`):
    abre el `.magnet` y copia el enlace.
 4. Añádelo al descargador con "añadir enlace magnet/torrent":
    - **Descargador de UGOS**: sin clave adicional (usa tu sesión de UGOS).
